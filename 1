@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Educatief Koppelspel Premium 🍎</title>
+    <!-- Tailwind CSS voor snelle en responsieve styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Speels, kindvriendelijk lettertype -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+            touch-action: manipulation;
+        }
+
+        /* Confetti animatie */
+        @keyframes fall {
+            0% {
+                transform: translateY(-50px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(var(--drift)) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        .animate-fall {
+            animation: fall var(--fall-duration) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--fall-delay) forwards;
+        }
+
+        /* Puls-effect voor actieve koppelpunten */
+        @keyframes custom-ping {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            75%, 100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+        .ping-effect {
+            animation: custom-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        /* Shake animatie voor foutieve matches */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            20%, 60% { transform: translateX(-8px) rotate(-1deg); }
+            40%, 80% { transform: translateX(8px) rotate(1deg); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Schaal effecten */
+        .card-transition {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+        }
+
+        /* Verberg scrollbars tijdens het slepen op mobiel */
+        .no-scroll {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-4 md:py-8 px-4 flex flex-col items-center justify-center text-slate-800 selection:bg-sky-200">
+
+    <!-- Hoofdcontainer van het spel -->
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border-4 border-sky-100 p-4 md:p-8 relative flex flex-col gap-4">
+        
+        <!-- Geluks-confetti container -->
+        <div id="confetti-container" class="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none z-50"></div>
+
+        <!-- Bovenbalk met Opties en Voortgang -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <!-- Niveautracker -->
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Voortgang:</span>
+                <div class="flex flex-wrap gap-1">
+                    <span id="badge-level1" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-sky-100 text-sky-600 transition-all">1</span>
+                    <span id="badge-level2" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">2</span>
+                    <span id="badge-level3" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">3</span>
+                    <span id="badge-level4" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">4</span>
+                    <span id="badge-level5" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">5</span>
+                    <span id="badge-level6" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">6</span>
+                    <span id="badge-level7" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">7</span>
+                    <span id="badge-level8" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">8</span>
+                    <span id="badge-level9" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all">9</span>
+                </div>
+            </div>
+
+            <!-- Geluid & Help Knoppen -->
+            <div class="flex items-center gap-2">
+                <button id="btn-help" onclick="toggleHelpModal(true)" class="p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl transition-all border border-slate-200 text-slate-600 flex items-center gap-1.5 text-sm font-bold active:scale-95">
+                    💡 Hulp
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" class="p-2.5 bg-sky-50 hover:bg-sky-100 rounded-xl transition-all border border-sky-200 text-sky-600 flex items-center gap-1.5 text-sm font-bold active:scale-95">
+                    <span id="sound-icon">🔊</span> Geluid
+                </button>
+            </div>
+        </div>
+
+        <!-- Header met niveau-selectie -->
+        <div class="text-center mt-2">
+            <h1 id="level-title" class="text-2xl md:text-4xl font-bold text-sky-600 mb-2 transition-all">Groente & Fruit Koppelspel 🍎</h1>
+            <p id="level-subtitle" class="text-sm md:text-base text-slate-500 max-w-2xl mx-auto mb-4">
+                Verbind de hele groenten en fruit aan de linkerkant met de doorgesneden versies aan de rechterkant door te slepen of te klikken!
+            </p>
+
+            <!-- Interactieve Tab Bar voor Niveau Wisseling -->
+            <div class="flex justify-center flex-wrap gap-1.5 md:gap-3 border-b border-slate-100 pb-2 mb-2 text-xs md:text-sm">
+                <button id="tab-lvl1" onclick="switchLevel('level1')" class="px-3 py-1.5 font-bold text-sky-600 border-b-4 border-sky-500 rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🍎 Lvl 1
+                </button>
+                <button id="tab-lvl2" onclick="switchLevel('level2')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🧊 Lvl 2
+                </button>
+                <button id="tab-lvl3" onclick="switchLevel('level3')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🥚 Lvl 3
+                </button>
+                <button id="tab-lvl4" onclick="switchLevel('level4')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🍊 Lvl 4
+                </button>
+                <button id="tab-lvl5" onclick="switchLevel('level5')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🪵 Lvl 5
+                </button>
+                <button id="tab-lvl6" onclick="switchLevel('level6')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    📐 Lvl 6
+                </button>
+                <button id="tab-lvl7" onclick="switchLevel('level7')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🔪 Lvl 7
+                </button>
+                <button id="tab-lvl8" onclick="switchLevel('level8')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    🟢 Lvl 8
+                </button>
+                <button id="tab-lvl9" onclick="switchLevel('level9')" class="px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer">
+                    💎 Lvl 9
+                </button>
+            </div>
+        </div>
+
+        <!-- Score & Status indicator -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-between items-center bg-sky-50 rounded-2xl px-5 py-3 border border-sky-100">
+            <div class="text-sky-700 font-semibold text-center sm:text-left">
+                Gekoppeld: <span id="score-val" class="text-2xl font-bold text-sky-600">0</span> / <span id="total-val" class="text-2xl font-bold text-sky-600">5</span>
+            </div>
+            <div id="status-message" class="text-slate-500 font-medium text-xs md:text-sm text-center bg-white/80 px-4 py-1.5 rounded-full shadow-inner max-w-xs sm:max-w-md truncate">
+                Sleep van een linker- naar een rechterkaart!
+            </div>
+        </div>
+
+        <!-- Het Speelveld -->
+        <div id="game-arena" class="relative w-full py-2 selection:bg-none select-none">
+            
+            <!-- SVG Overlay voor de getekende koppelingslijnen -->
+            <svg id="lines-svg" class="absolute top-0 left-0 w-full h-full pointer-events-none z-10 overflow-visible">
+                <defs>
+                    <!-- Richtingspijl voor zaagsnedes in Niveau 7 -->
+                    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#EF4444" />
+                    </marker>
+                </defs>
+            </svg>
+
+            <!-- Twee kolommen met speelkaarten (Geoptimaliseerde tussenruimte voor mobiel en desktop) -->
+            <div class="grid grid-cols-2 gap-x-6 md:gap-x-24 gap-y-4 relative z-20">
+                
+                <!-- Linkerkolom (Oorspronkelijke vormen) -->
+                <div id="left-column" class="flex flex-col gap-4">
+                    <!-- Dynamisch ingeladen via JS -->
+                </div>
+
+                <!-- Rechterkolom (Sneden / Snijvlakken) -->
+                <div id="right-column" class="flex flex-col gap-4">
+                    <!-- Dynamisch ingeladen via JS -->
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Actieknoppen onderaan -->
+        <div class="flex flex-wrap gap-3 justify-center items-center mt-3 border-t border-slate-100 pt-4">
+            <button id="btn-reset" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl border border-slate-300 transition-all flex items-center gap-2 text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" /></svg>
+                Begin Opnieuw
+            </button>
+            <button id="btn-shuffle" class="px-5 py-3 bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" /></svg>
+                Hussel Kaarten
+            </button>
+        </div>
+
+    </div>
+
+    <!-- HULP MODAL (Overlay) -->
+    <div id="help-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-sky-100 text-center relative">
+            <h3 class="text-2xl font-bold text-sky-600 mb-3">Hoe werkt het? 🤔</h3>
+            <p class="text-slate-600 text-sm md:text-base mb-4 leading-relaxed">
+                Verbind de linkerkaarten met de juiste rechterkaarten!
+            </p>
+            <div class="flex flex-col gap-3 text-left bg-sky-50 p-4 rounded-2xl text-slate-700 text-sm mb-6">
+                <div class="flex items-start gap-2.5">
+                    <span class="bg-sky-500 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</span>
+                    <span><strong>Slepen:</strong> Klik op de stip van een linkerkaart en sleep je muis of vinger naar de stip van de juiste rechterkaart.</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="bg-sky-500 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span>
+                    <span><strong>Klikken:</strong> Je kunt ook eerst op een linkerkaart klikken, en daarna op de juiste rechterkaart.</span>
+                </div>
+            </div>
+            <button onclick="toggleHelpModal(false)" class="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-2xl shadow-md transition-all active:scale-95">
+                Ik snap het! 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- OVERWINNINGS MODAL (Overlay met Automatische Doorloop) -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl border-4 border-emerald-100 text-center relative">
+            <div class="text-6xl mb-3">🎉</div>
+            <h2 class="text-2xl md:text-3xl font-bold text-emerald-600 mb-2">Super gedaan!</h2>
+            <p id="victory-modal-text" class="text-slate-600 text-sm md:text-base mb-4">Je hebt alle combinaties perfect met elkaar verbonden!</p>
+            
+            <!-- Automatische afteller tekst -->
+            <p id="countdown-text" class="text-xs font-bold text-slate-400 mb-4 uppercase tracking-wider">
+                Volgende opdracht start over <span id="countdown-val" class="text-emerald-500 font-extrabold text-sm">3</span> seconden...
+            </p>
+
+            <!-- Sterren rating gebaseerd op fouten -->
+            <div class="flex justify-center gap-2 text-4xl mb-6" id="star-rating">
+                ⭐⭐⭐
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="btn-next-level" onclick="goToNextLevel()" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
+                    Volgende Niveau! 🚀
+                </button>
+                <button onclick="cancelAutoAdvance()" class="w-full py-3 text-slate-500 hover:text-slate-700 font-semibold text-sm transition-all">
+                    Sluiten & bekijken
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        // Functie om een isometrische houten kubus te genereren voor SVG
+        function getIsoCube(x, y, colorTheme = "#F59E0B") {
+            const topColor = colorTheme === "#F59E0B" ? "#F59E0B" : "#F87171";
+            const leftColor = colorTheme === "#F59E0B" ? "#D97706" : "#EF4444";
+            const rightColor = colorTheme === "#F59E0B" ? "#B45309" : "#DC2626";
+            
+            return `
+                <polygon points="${x},${y-7} ${x+12},${y} ${x},${y+7} ${x-12},${y}" fill="${topColor}" stroke="#78350F" stroke-width="0.5" />
+                <polygon points="${x-12},${y} ${x},${y+7} ${x},${y+21} ${x-12},${y+14}" fill="${leftColor}" stroke="#78350F" stroke-width="0.5" />
+                <polygon points="${x},${y+7} ${x+12},${y} ${x+12},${y+14} ${x},${y+21}" fill="${rightColor}" stroke="#78350F" stroke-width="0.5" />
+            `;
+        }
+
+        // Genereert het basis-bouwwerk van Niveau 5
+        function drawBaseStructure() {
+            return `
+                <!-- Back tower (0,0) -->
+                ${getIsoCube(50, 50)}
+                ${getIsoCube(50, 36)}
+                <!-- Back-left (1,0) -->
+                ${getIsoCube(38, 57)}
+                <!-- Back-right (0,1) -->
+                ${getIsoCube(62, 57)}
+                <!-- Center (1,1) -->
+                ${getIsoCube(50, 64)}
+                <!-- Left tower (2,0) -->
+                ${getIsoCube(26, 64)}
+                ${getIsoCube(26, 50)}
+                <!-- Right tower (0,2) -->
+                ${getIsoCube(74, 64)}
+                ${getIsoCube(74, 50)}
+                <!-- Front-left (2,1) -->
+                ${getIsoCube(38, 71)}
+                <!-- Front-right (1,2) -->
+                ${getIsoCube(62, 71)}
+            `;
+        }
+
+        // NIVEAU 1 DATA: Groente & Fruit
+        const FOOD_DATA = {
+            mushroom: {
+                id: 'mushroom',
+                color: '#C69B73',
+                leftBadge: '4',
+                rightBadge: 'A',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 20 52 C 20 22, 80 22, 80 52 C 80 57, 20 57, 20 52 Z" fill="#E5BA93" />
+                        <path d="M 40 54 C 40 76, 45 80, 50 80 C 55 80, 60 76, 60 54" fill="#F3E5D8" />
+                        <path d="M 25 50 C 30 28, 70 28, 75 50" fill="none" stroke="#CD9E73" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 30 52 C 30 35, 35 25, 50 25 C 65 25, 70 35, 70 52 C 70 57, 60 57, 60 52 C 60 67, 58 78, 50 78 C 42 78, 40 67, 40 52 C 40 57, 30 57, 30 52 Z" fill="#F3E5D8" />
+                        <path d="M 33 52 C 36 50, 42 50, 43 52" fill="none" stroke="#C49B74" stroke-width="2" />
+                        <path d="M 67 52 C 64 50, 58 50, 57 52" fill="none" stroke="#C49B74" stroke-width="2" />
+                        <path d="M 50 25 L 50 48" fill="none" stroke="#E5CBB4" stroke-width="2" stroke-dasharray="1 2" />
+                    </svg>
+                `
+            },
+            radish: {
+                id: 'radish',
+                color: '#EC4899',
+                leftBadge: '5',
+                rightBadge: 'B',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 45 38 C 35 23, 42 8, 48 13 C 52 8, 60 20, 53 38" fill="#84CC16" />
+                        <path d="M 50 38 C 45 18, 52 6, 55 10 C 58 6, 65 18, 52 38" fill="#65A30D" />
+                        <path d="M 52 38 C 58 26, 68 16, 70 22 C 72 28, 60 36, 52 38" fill="#A3E635" />
+                        <path d="M 25 55 C 25 35, 75 35, 75 55 C 75 75, 55 80, 50 95 C 45 80, 25 75, 25 55 Z" fill="#E11D48" />
+                        <path d="M 50 95 Q 49 98, 51 100" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                        <ellipse cx="40" cy="50" rx="6" ry="10" transform="rotate(-15, 40, 50)" fill="#FDA4AF" opacity="0.6" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 48 38 L 48 28 M 52 38 L 52 26" stroke="#84CC16" stroke-width="4" stroke-linecap="round" />
+                        <path d="M 25 55 C 25 35, 75 35, 75 55 C 75 75, 55 80, 50 95 C 45 80, 25 75, 25 55 Z" fill="#E11D48" />
+                        <path d="M 28 55 C 28 38, 72 38, 72 55 C 72 72, 53 77, 50 91 C 47 77, 28 72, 28 55 Z" fill="#FFF9FA" />
+                        <path d="M 38 55 C 38 45, 62 45, 62 55 C 62 65, 50 75, 50 82 C 50 75, 38 65, 38 55 Z" fill="none" stroke="#FECDD3" stroke-width="2" stroke-dasharray="2 2" />
+                    </svg>
+                `
+            },
+            eggplant: {
+                id: 'eggplant',
+                color: '#8B5CF6',
+                leftBadge: '2',
+                rightBadge: '3',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 45 23 C 52 23, 55 33, 58 43 C 65 58, 75 60, 75 73 C 75 88, 55 93, 40 88 C 25 83, 20 68, 30 53 C 40 38, 42 26, 45 23 Z" fill="#3B0764" />
+                        <path d="M 40 23 C 43 26, 47 28, 48 33 C 45 31, 40 31, 38 33 C 39 28, 41 25, 43 20 Z" fill="#4D7C0F" />
+                        <path d="M 45 23 C 48 21, 51 20, 53 23 Z" fill="#4D7C0F" />
+                        <path d="M 43 20 Q 45 13, 44 8" stroke="#4D7C0F" stroke-width="4" stroke-linecap="round" fill="none" />
+                        <path d="M 32 58 C 28 68, 32 78, 40 83" fill="none" stroke="#A855F7" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="33" fill="#3B0764" />
+                        <circle cx="50" cy="50" r="29" fill="#FAF5E6" />
+                        <circle cx="50" cy="50" r="21" fill="none" stroke="#E6DFCC" stroke-width="1.5" stroke-dasharray="4 4" />
+                        <circle cx="42" cy="45" r="1.5" fill="#C2B280" />
+                        <circle cx="45" cy="41" r="1.5" fill="#C2B280" />
+                        <circle cx="55" cy="41" r="1.5" fill="#C2B280" />
+                        <circle cx="58" cy="45" r="1.5" fill="#C2B280" />
+                        <circle cx="58" cy="55" r="1.5" fill="#C2B280" />
+                        <circle cx="54" cy="59" r="1.5" fill="#C2B280" />
+                        <circle cx="46" cy="59" r="1.5" fill="#C2B280" />
+                        <circle cx="42" cy="55" r="1.5" fill="#C2B280" />
+                    </svg>
+                `
+            },
+            avocado: {
+                id: 'avocado',
+                color: '#10B981',
+                leftBadge: '9',
+                rightBadge: 'D',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 62 15, 68 35, 75 55 C 80 70, 75 90, 50 90 C 25 90, 20 70, 25 55 C 32 35, 38 15, 50 15 Z" fill="#1B2E0F" />
+                        <rect x="48" y="8" width="4" height="8" rx="2" fill="#78350F" />
+                        <circle cx="35" cy="45" r="1.2" fill="#0E1907" />
+                        <circle cx="65" cy="45" r="1.2" fill="#0E1907" />
+                        <circle cx="40" cy="65" r="1.2" fill="#0E1907" />
+                        <circle cx="60" cy="65" r="1.2" fill="#0E1907" />
+                        <circle cx="50" cy="80" r="1.2" fill="#0E1907" />
+                        <circle cx="50" cy="35" r="1.2" fill="#0E1907" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 62 15, 68 35, 75 55 C 80 70, 75 90, 50 90 C 25 90, 20 70, 25 55 C 32 35, 38 15, 50 15 Z" fill="#1B2E0F" />
+                        <path d="M 50 19 C 60 19, 65 37, 71 55 C 76 68, 71 86, 50 86 C 29 86, 24 68, 29 55 C 35 37, 40 19, 50 19 Z" fill="#4D7C0F" />
+                        <path d="M 50 25 C 58 25, 62 40, 67 55 C 71 66, 67 81, 50 81 C 33 81, 29 66, 33 55 C 38 40, 42 25, 50 25 Z" fill="#D9F99D" />
+                        <circle cx="50" cy="62" r="15" fill="#78350F" />
+                        <ellipse cx="46" cy="58" rx="4" ry="2" transform="rotate(-30, 46, 58)" fill="#92400E" />
+                        <circle cx="44" cy="56" r="1.5" fill="#FFF" opacity="0.8" />
+                    </svg>
+                `
+            },
+            tomato: {
+                id: 'tomato',
+                color: '#EF4444',
+                leftBadge: '1',
+                rightBadge: 'E',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <ellipse cx="50" cy="58" rx="34" ry="31" fill="#DC2626" />
+                        <path d="M 50 26 Q 50 15, 50 10 M 50 26 Q 40 20, 32 22 M 50 26 Q 42 30, 35 38 M 50 26 Q 58 30, 65 38 M 50 26 Q 60 20, 68 22" stroke="#15803D" stroke-width="4" stroke-linecap="round" fill="none" />
+                        <polygon points="46,26 54,26 50,22" fill="#15803D" />
+                        <ellipse cx="38" cy="45" rx="8" ry="4" transform="rotate(-20, 38, 45)" fill="#FCA5A5" opacity="0.7" />
+                        <circle cx="34" cy="42" r="2" fill="#FFF" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="35" fill="#DC2626" />
+                        <circle cx="50" cy="50" r="31" fill="#EF4444" />
+                        <path d="M 50 50 L 45 40 A 12 12 0 0 1 55 40 Z" fill="#F87171" />
+                        <path d="M 45 42 C 35 43, 35 55, 43 55 C 46 55, 46 48, 45 42 Z" fill="#B91C1C" />
+                        <path d="M 55 42 C 65 43, 65 55, 57 55 C 54 55, 54 48, 55 42 Z" fill="#B91C1C" />
+                        <path d="M 50 58 C 40 60, 42 74, 50 74 C 58 74, 60 60, 50 58 Z" fill="#B91C1C" />
+                        <circle cx="40" cy="48" r="1.5" fill="#FDE047" />
+                        <circle cx="42" cy="52" r="1.5" fill="#FDE047" />
+                        <circle cx="58" cy="48" r="1.5" fill="#FDE047" />
+                        <circle cx="60" cy="52" r="1.5" fill="#FDE047" />
+                        <circle cx="47" cy="65" r="1.5" fill="#FDE047" />
+                        <circle cx="53" cy="65" r="1.5" fill="#FDE047" />
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 2 DATA: Kubussen & Snijvlakken (Ruimtelijk Inzicht)
+        const CUBE_DATA = {
+            cube1: {
+                id: 'cube1',
+                color: '#EC4899',
+                leftBadge: '1',
+                rightBadge: 'D',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,20 80,35 50,50 20,35" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="20,35 50,50 50,80 20,65" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="50,50 80,35 80,65 50,80" fill="#94A3B8" stroke="#64748B" stroke-width="1.2" />
+                        <polygon points="35,27.5 65,27.5 50,65" fill="#F43F5E" fill-opacity="0.3" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                        <line x1="35" y1="27.5" x2="50" y2="35" stroke="#E11D48" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="65" y1="27.5" x2="50" y2="35" stroke="#E11D48" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="50" y1="65" x2="50" y2="35" stroke="#E11D48" stroke-width="1" stroke-dasharray="2 2" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,25 80,75 20,75" fill="#94A3B8" fill-opacity="0.5" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `
+            },
+            cube2: {
+                id: 'cube2',
+                color: '#3B82F6',
+                leftBadge: '2',
+                rightBadge: 'O',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,20 80,35 50,50 20,35" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="20,35 50,50 50,80 20,65" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="50,50 80,35 80,65 50,80" fill="#94A3B8" stroke="#64748B" stroke-width="1.2" />
+                        <path d="M 35,42.5 L 55,52.5 Q 65,52.5 65,57.5 L 65,77.5 L 35,62.5 Z" fill="#F43F5E" fill-opacity="0.3" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 25,75 L 75,75 L 75,45 Q 75,25 55,25 L 25,25 Z" fill="#94A3B8" fill-opacity="0.5" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `
+            },
+            cube3: {
+                id: 'cube3',
+                color: '#8B5CF6',
+                leftBadge: '3',
+                rightBadge: 'B',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,20 80,35 50,50 20,35" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="20,35 50,50 50,80 20,65" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="50,50 80,35 80,65 50,80" fill="#94A3B8" stroke="#64748B" stroke-width="1.2" />
+                        <polygon points="20,35 80,35 80,65 20,65" fill="#F43F5E" fill-opacity="0.3" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <rect x="15" y="30" width="70" height="40" rx="4" fill="#94A3B8" fill-opacity="0.5" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `
+            },
+            cube4: {
+                id: 'cube4',
+                color: '#10B981',
+                leftBadge: '4',
+                rightBadge: 'E',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,20 80,35 50,50 20,35" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="20,35 50,50 50,80 20,65" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.2" />
+                        <polygon points="50,50 80,35 80,65 50,80" fill="#94A3B8" stroke="#64748B" stroke-width="1.2" />
+                        <polygon points="50,20 65,72.5 35,57.5" fill="#F43F5E" fill-opacity="0.3" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,20 65,80 35,80" fill="#94A3B8" fill-opacity="0.5" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 3 DATA: Doorsneden van een Ei
+        const EGG_DATA = {
+            eggA: {
+                id: 'eggA',
+                color: '#F59E0B',
+                leftBadge: 'A',
+                rightBadge: '4',
+                leftSvg: `
+                    <svg viewBox="0 0 100 120" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 75 15, 85 55, 80 90 C 75 110, 25 110, 20 90 C 15 55, 25 15, 50 15 Z" fill="#E8C3A0" stroke="#C29F7C" stroke-width="1.2" />
+                        <line x1="15" y1="85" x2="85" y2="85" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="50" y1="10" x2="50" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="72" y1="10" x2="72" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="15" y1="35" x2="85" y2="35" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" />
+                        <text x="10" y="38" fill="#F59E0B" font-size="11" font-weight="bold">A</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="22" fill="#FFF" stroke="#CBD5E1" stroke-width="1.5" />
+                    </svg>
+                `
+            },
+            eggB: {
+                id: 'eggB',
+                color: '#EF4444',
+                leftBadge: 'B',
+                rightBadge: '1',
+                leftSvg: `
+                    <svg viewBox="0 0 100 120" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 75 15, 85 55, 80 90 C 75 110, 25 110, 20 90 C 15 55, 25 15, 50 15 Z" fill="#E8C3A0" stroke="#C29F7C" stroke-width="1.2" />
+                        <line x1="15" y1="35" x2="85" y2="35" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="50" y1="10" x2="50" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="72" y1="10" x2="72" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="15" y1="85" x2="85" y2="85" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
+                        <text x="10" y="88" fill="#EF4444" font-size="11" font-weight="bold">B</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="35" fill="#FFF" stroke="#CBD5E1" stroke-width="1.5" />
+                        <circle cx="50" cy="50" r="20" fill="#F59E0B" stroke="#D97706" stroke-width="1" />
+                        <circle cx="48" cy="48" r="18" fill="#FBBF24" />
+                        <path d="M 35 50 A 15 15 0 0 0 65 50" fill="none" stroke="#FBBF24" stroke-width="1" opacity="0.5" />
+                    </svg>
+                `
+            },
+            eggC: {
+                id: 'eggC',
+                color: '#10B981',
+                leftBadge: 'C',
+                rightBadge: '2',
+                leftSvg: `
+                    <svg viewBox="0 0 100 120" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 75 15, 85 55, 80 90 C 75 110, 25 110, 20 90 C 15 55, 25 15, 50 15 Z" fill="#E8C3A0" stroke="#C29F7C" stroke-width="1.2" />
+                        <line x1="15" y1="35" x2="85" y2="35" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="15" y1="85" x2="85" y2="85" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="72" y1="10" x2="72" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="50" y1="10" x2="50" y2="110" stroke="#10B981" stroke-width="3" stroke-linecap="round" />
+                        <text x="46" y="118" fill="#10B981" font-size="11" font-weight="bold">C</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 70 15, 78 45, 75 75 C 72 90, 28 90, 25 75 C 22 45, 30 15, 50 15 Z" fill="#FFF" stroke="#CBD5E1" stroke-width="1.5" />
+                        <circle cx="50" cy="62" r="18" fill="#F59E0B" stroke="#D97706" stroke-width="1" />
+                        <circle cx="49" cy="60" r="16" fill="#FBBF24" />
+                    </svg>
+                `
+            },
+            eggD: {
+                id: 'eggD',
+                color: '#3B82F6',
+                leftBadge: 'D',
+                rightBadge: '3',
+                leftSvg: `
+                    <svg viewBox="0 0 100 120" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 C 75 15, 85 55, 80 90 C 75 110, 25 110, 20 90 C 15 55, 25 15, 50 15 Z" fill="#E8C3A0" stroke="#C29F7C" stroke-width="1.2" />
+                        <line x1="15" y1="35" x2="85" y2="35" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="15" y1="85" x2="85" y2="85" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="50" y1="10" x2="50" y2="110" stroke="#94A3B8" stroke-width="1" stroke-dasharray="2 2" />
+                        <line x1="72" y1="10" x2="72" y2="110" stroke="#3B82F6" stroke-width="3" stroke-linecap="round" />
+                        <text x="68" y="118" fill="#3B82F6" font-size="11" font-weight="bold">D</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <ellipse cx="50" cy="50" rx="16" ry="30" fill="#FFF" stroke="#CBD5E1" stroke-width="1.5" />
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 4 DATA: Dwars- en lengtedoorsneden (gebaseerd op image_dbb4ae.jpg)
+        const CROSS_SECTION_DATA = {
+            orangeTransverse: {
+                id: 'orangeTransverse',
+                color: '#FF7F00',
+                leftBadge: 'Tekening 1 🍊',
+                rightBadge: 'Foto 1 🍊',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="38" fill="#FFA500" stroke="#FF8C00" stroke-width="2" />
+                        <circle cx="50" cy="50" r="34" fill="#FFF" />
+                        <circle cx="50" cy="50" r="32" fill="#FFA500" />
+                        <path d="M 50 50 L 50 18" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 72 28" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 82 50" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 72 72" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 50 82" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 28 72" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 18 50" stroke="#FFF" stroke-width="2"/>
+                        <path d="M 50 50 L 28 28" stroke="#FFF" stroke-width="2"/>
+                        <circle cx="50" cy="50" r="4" fill="#FFF" />
+                        <rect x="5" y="74" width="90" height="15" rx="4" fill="#FFF" stroke="#FF8C00" stroke-width="1"/>
+                        <text x="50" y="85" fill="#FF8C00" font-size="7.5" text-anchor="middle" font-weight="bold">Tekening (Dwars)</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="38" fill="#FF7F00" />
+                        <circle cx="50" cy="50" r="35" fill="#FFE4B5" />
+                        <path d="M 50 50 L 50 15 A 35 35 0 0 1 74.7 25.3 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 74.7 25.3 A 35 35 0 0 1 85 50 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 85 50 A 35 35 0 0 1 74.7 74.7 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 74.7 74.7 A 35 35 0 0 1 50 85 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 50 85 A 35 35 0 0 1 25.3 74.7 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 25.3 74.7 A 35 35 0 0 1 15 50 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 15 50 A 35 35 0 0 1 25.3 25.3 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <path d="M 50 50 L 25.3 25.3 A 35 35 0 0 1 50 15 Z" fill="#FFA500" stroke="#FFE4B5" stroke-width="1.5"/>
+                        <circle cx="50" cy="50" r="5" fill="#FFE4B5" />
+                        <rect x="25" y="74" width="50" height="15" rx="4" fill="#FF7F00" />
+                        <text x="50" y="85" fill="#FFF" font-size="8.5" text-anchor="middle" font-weight="bold">Foto 1</text>
+                    </svg>
+                `
+            },
+            orangeLongitudinal: {
+                id: 'orangeLongitudinal',
+                color: '#FF8C00',
+                leftBadge: 'Tekening 2 🔪',
+                rightBadge: 'Foto 2 🍊',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 15 A 25 35 0 0 1 75 50 A 25 35 0 0 1 50 85 Z" fill="#FFA500" stroke="#FF8C00" stroke-width="1.5" />
+                        <path d="M 50 15 A 25 35 0 0 0 25 50 A 25 35 0 0 0 50 85 Z" fill="#FFA500" stroke="#FF8C00" stroke-width="1.5" />
+                        <line x1="50" y1="15" x2="50" y2="85" stroke="#FFF" stroke-width="2" />
+                        <path d="M 28 50 Q 50 50 72 50" stroke="#FFF" stroke-width="1.5" fill="none" />
+                        <path d="M 33 32 Q 50 40 67 32" stroke="#FFF" stroke-width="1.5" fill="none" />
+                        <path d="M 33 68 Q 50 60 67 68" stroke="#FFF" stroke-width="1.5" fill="none" />
+                        <rect x="5" y="74" width="90" height="15" rx="4" fill="#FFF" stroke="#FF8C00" stroke-width="1"/>
+                        <text x="50" y="85" fill="#FF8C00" font-size="7.5" text-anchor="middle" font-weight="bold">Tekening (Lengte)</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <ellipse cx="50" cy="50" rx="30" ry="38" fill="#FF7F00" />
+                        <ellipse cx="50" cy="50" rx="26" ry="34" fill="#FFE4B5" />
+                        <path d="M 50 16 C 63 16, 73 31, 73 50 C 73 69, 63 84, 50 84 C 37 84, 27 69, 27 50 C 27 31, 37 16, 50 16 Z" fill="#FFA500" />
+                        <line x1="50" y1="16" x2="50" y2="84" stroke="#FFE4B5" stroke-width="2.5" />
+                        <path d="M 33 35 Q 50 43 67 35" stroke="#FFE4B5" stroke-width="1.5" fill="none" />
+                        <path d="M 28 50 L 72 50" stroke="#FFE4B5" stroke-width="1.5" />
+                        <path d="M 33 65 Q 50 57 67 65" stroke="#FFE4B5" stroke-width="1.5" fill="none" />
+                        <rect x="25" y="74" width="50" height="15" rx="4" fill="#FF7F00" />
+                        <text x="50" y="85" fill="#FFF" font-size="8.5" text-anchor="middle" font-weight="bold">Foto 2</text>
+                    </svg>
+                `
+            },
+            appleTransverse: {
+                id: 'appleTransverse',
+                color: '#22C55E',
+                leftBadge: 'Tekening 🍏',
+                rightBadge: 'Dwars 🍏',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="36" fill="#FFF" stroke="#22C55E" stroke-width="3" />
+                        <path d="M 50 38 L 53 45 L 61 45 L 55 50 L 58 58 L 50 53 L 42 58 L 45 50 L 39 45 L 47 45 Z" fill="#FEF08A" stroke="#CA8A04" stroke-width="1"/>
+                        <circle cx="50" cy="45" r="1.5" fill="#78350F" />
+                        <circle cx="55" cy="49" r="1.5" fill="#78350F" />
+                        <circle cx="53" cy="54" r="1.5" fill="#78350F" />
+                        <circle cx="47" cy="54" r="1.5" fill="#78350F" />
+                        <circle cx="45" cy="49" r="1.5" fill="#78350F" />
+                        <rect x="5" y="74" width="90" height="15" rx="4" fill="#FFF" stroke="#22C55E" stroke-width="1"/>
+                        <text x="50" y="85" fill="#15803D" font-size="7.5" text-anchor="middle" font-weight="bold">Appel (Dwars)</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="50" r="36" fill="#F43F5E" />
+                        <circle cx="50" cy="50" r="33" fill="#FFFEEF" />
+                        <path d="M 50 36 L 54 44 L 63 44 L 56 49 L 59 58 L 50 52 L 41 58 L 44 49 L 37 44 L 46 44 Z" fill="none" stroke="#D97706" stroke-width="1" />
+                        <circle cx="50" cy="43" r="2" fill="#451A03" />
+                        <circle cx="54" cy="52" r="2" fill="#451A03" />
+                        <circle cx="46" cy="52" r="2" fill="#451A03" />
+                        <rect x="25" y="74" width="50" height="15" rx="4" fill="#15803D" />
+                        <text x="50" y="85" fill="#FFF" font-size="8.5" text-anchor="middle" font-weight="bold">Dwars</text>
+                    </svg>
+                `
+            },
+            appleLongitudinal: {
+                id: 'appleLongitudinal',
+                color: '#15803D',
+                leftBadge: 'Tekening 🍎',
+                rightBadge: 'Lengte 🍎',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 18 Q 30 15 25 35 Q 22 55 35 75 Q 45 85 50 82 Q 55 85 65 75 Q 78 55 75 35 Q 70 15 50 18 Z" fill="#FFF" stroke="#22C55E" stroke-width="3" />
+                        <ellipse cx="50" cy="50" rx="8" ry="16" fill="none" stroke="#CA8A04" stroke-width="1" />
+                        <path d="M 50 18 Q 48 8 38 8" fill="none" stroke="#78350F" stroke-width="2.5" />
+                        <ellipse cx="48" cy="46" rx="2" ry="3.5" transform="rotate(-15 48 46)" fill="#78350F" />
+                        <ellipse cx="52" cy="54" rx="2" ry="3.5" transform="rotate(15 52 54)" fill="#78350F" />
+                        <rect x="5" y="74" width="90" height="15" rx="4" fill="#FFF" stroke="#22C55E" stroke-width="1"/>
+                        <text x="50" y="85" fill="#15803D" font-size="7.5" text-anchor="middle" font-weight="bold">Appel (Lengte)</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <path d="M 50 18 Q 30 15 25 35 Q 22 55 35 75 Q 45 85 50 82 Q 55 85 65 75 Q 78 55 75 35 Q 70 15 50 18 Z" fill="#F43F5E" />
+                        <path d="M 50 21 Q 33 18 28 36 Q 25 53 37 72 Q 46 81 50 78 Q 54 81 63 72 Q 75 53 72 36 Q 67 18 50 21 Z" fill="#FFFEEF" />
+                        <ellipse cx="50" cy="50" rx="9" ry="18" fill="none" stroke="#D97706" stroke-width="1.5" />
+                        <path d="M 50 18 Q 48 8 38 8" fill="none" stroke="#451A03" stroke-width="3" />
+                        <ellipse cx="48" cy="48" rx="2" ry="4" transform="rotate(-15 48 48)" fill="#451A03" />
+                        <ellipse cx="52" cy="52" rx="2" ry="4" transform="rotate(15 52 52)" fill="#451A03" />
+                        <rect x="25" y="74" width="50" height="15" rx="4" fill="#15803D" />
+                        <text x="50" y="85" fill="#FFF" font-size="8.5" text-anchor="middle" font-weight="bold">Lengte</text>
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 5 DATA: Bouwwerken & Zaagsneden (Ruimtelijk Inzicht / image_db504a.png)
+        const STRUCTURE_SAW_DATA = {
+            sawA: {
+                id: 'sawA',
+                color: '#EF4444',
+                leftBadge: 'Rode Zaagsnede A',
+                rightBadge: 'Doorsnede A',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        ${drawBaseStructure()}
+                        <!-- Rode cutting plane (Dwarsdoorsnede A) -->
+                        <polygon points="12,50 88,50 88,68 12,68" fill="#EF4444" fill-opacity="0.35" stroke="#EF4444" stroke-width="2" stroke-dasharray="1 1" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- U-vormige doorsnede A -->
+                        <rect x="26" y="34" width="16" height="32" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" />
+                        <rect x="42" y="50" width="16" height="16" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" />
+                        <rect x="58" y="34" width="16" height="32" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" />
+                        
+                        <rect x="23" y="31" width="54" height="38" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <text x="50" y="85" fill="#EF4444" font-size="9" text-anchor="middle" font-weight="bold">Doorsnede A</text>
+                    </svg>
+                `
+            },
+            sawB: {
+                id: 'sawB',
+                color: '#22C55E',
+                leftBadge: 'Groene Zaagsnede B',
+                rightBadge: 'Doorsnede B',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        ${drawBaseStructure()}
+                        <!-- Groene schuine cutting plane (Diagonale doorsnede B) -->
+                        <polygon points="26,30 74,75 74,90 26,45" fill="#22C55E" fill-opacity="0.35" stroke="#22C55E" stroke-width="2" stroke-dasharray="1 1" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Trap-doorsnede B -->
+                        <!-- Top row (4 breed) -->
+                        <rect x="22" y="28" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="36" y="28" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="50" y="28" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="64" y="28" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <!-- Middle row (3 breed) -->
+                        <rect x="36" y="42" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="50" y="42" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="64" y="42" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <!-- Bottom row (2 breed) -->
+                        <rect x="50" y="56" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="64" y="56" width="14" height="14" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        
+                        <rect x="19" y="25" width="62" height="48" fill="none" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <text x="50" y="85" fill="#22C55E" font-size="9" text-anchor="middle" font-weight="bold">Doorsnede B</text>
+                    </svg>
+                `
+            },
+            sawC: {
+                id: 'sawC',
+                color: '#3B82F6',
+                leftBadge: 'Blauwe Zaagsnede C',
+                rightBadge: 'Grondvlak C',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        ${drawBaseStructure()}
+                        <!-- Blauwe horizontale cutting plane op het grondvlak -->
+                        <polygon points="10,68 50,48 90,68 50,88" fill="#3B82F6" fill-opacity="0.35" stroke="#3B82F6" stroke-width="2" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Voetprint / Grondvlak (3x3 grid minus front-right corner) -->
+                        <!-- Row 1 -->
+                        <rect x="27" y="27" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="42" y="27" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="57" y="27" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <!-- Row 2 -->
+                        <rect x="27" y="42" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="42" y="42" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="57" y="42" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <!-- Row 3 -->
+                        <rect x="27" y="57" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="42" y="57" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        
+                        <rect x="24" y="24" width="51" height="51" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <text x="50" y="88" fill="#3B82F6" font-size="9" text-anchor="middle" font-weight="bold">Grondvlak</text>
+                    </svg>
+                `
+            },
+            sawD: {
+                id: 'sawD',
+                color: '#F59E0B',
+                leftBadge: 'Gele Zaagsnede D',
+                rightBadge: 'Topjes D',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        ${drawBaseStructure()}
+                        <!-- Gele horizontale cutting plane op de eerste verdieping (z=1) -->
+                        <polygon points="10,54 50,34 90,54 50,74" fill="#F59E0B" fill-opacity="0.35" stroke="#F59E0B" stroke-width="2" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Enkel de 3 torentjes van 2 hoog zijn op dit niveau geraakt -->
+                        <rect x="27" y="27" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="57" y="27" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="27" y="57" width="15" height="15" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2" />
+                        
+                        <rect x="24" y="24" width="51" height="51" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <text x="50" y="88" fill="#D97706" font-size="9" text-anchor="middle" font-weight="bold">Bovenste Laag</text>
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 6 DATA: Doorsneden van Ruimtelijke Figuren (image_db4503.png)
+        const SHAPE_SECTION_DATA = {
+            pyramidA: {
+                id: 'pyramidA',
+                color: '#EF4444',
+                leftBadge: 'Piramide Snede A',
+                rightBadge: 'Vierkant',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Hidden wireframe lines -->
+                        <line x1="30" y1="48" x2="90" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="30" y1="48" x2="20" y2="75" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="50" y1="15" x2="30" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <!-- Visible wireframe lines -->
+                        <line x1="20" y1="75" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="80" y1="75" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="20" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <!-- Red horizontal cut (Cut A) -->
+                        <polygon points="35,45 65,45 70,31.5" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" />
+                        <polygon points="70,31.5 40,31.5 35,45" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="2 2" stroke-linecap="round" />
+                        <polygon points="35,45 65,45 70,31.5 40,31.5" fill="#EF4444" fill-opacity="0.25" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <rect x="25" y="25" width="50" height="50" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" rx="2" />
+                        <rect x="22" y="22" width="56" height="56" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="3 3" rx="4" />
+                        <text x="50" y="85" fill="#EF4444" font-size="9" text-anchor="middle" font-weight="bold">Vierkant</text>
+                    </svg>
+                `
+            },
+            pyramidB: {
+                id: 'pyramidB',
+                color: '#22C55E',
+                leftBadge: 'Piramide Snede B',
+                rightBadge: 'Driehoek',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Hidden wireframe lines -->
+                        <line x1="30" y1="48" x2="90" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="30" y1="48" x2="20" y2="75" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="50" y1="15" x2="30" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <!-- Visible wireframe lines -->
+                        <line x1="20" y1="75" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="80" y1="75" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="20" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <!-- Red diagonal face vertical cut (Cut B) -->
+                        <polygon points="50,15 20,75 80,75" fill="#22C55E" fill-opacity="0.25" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="50,22 22,72 78,72" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" stroke-linejoin="round" />
+                        <polygon points="50,18 18,75 82,75" fill="none" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="3 3" stroke-linejoin="round" />
+                        <text x="50" y="88" fill="#22C55E" font-size="9" text-anchor="middle" font-weight="bold">Driehoek</text>
+                    </svg>
+                `
+            },
+            pyramidC: {
+                id: 'pyramidC',
+                color: '#3B82F6',
+                leftBadge: 'Piramide Snede C',
+                rightBadge: 'Trapezium',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Hidden wireframe lines -->
+                        <line x1="30" y1="48" x2="90" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="30" y1="48" x2="20" y2="75" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <line x1="50" y1="15" x2="30" y2="48" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+                        <!-- Visible wireframe lines -->
+                        <line x1="20" y1="75" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="80" y1="75" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="20" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="80" y2="75" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <line x1="50" y1="15" x2="90" y2="48" stroke="#0284c7" stroke-width="2" stroke-linecap="round" />
+                        <!-- Red vertical slice offset (Cut C -> Trapezium) -->
+                        <polygon points="35,45 65,45 80,75 20,75" fill="#3B82F6" fill-opacity="0.25" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="35,32 65,32 78,68 22,68" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" stroke-linejoin="round" />
+                        <polygon points="32,29 68,29 82,71 18,71" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3 3" stroke-linejoin="round" />
+                        <text x="50" y="85" fill="#3B82F6" font-size="9" text-anchor="middle" font-weight="bold">Trapezium</text>
+                    </svg>
+                `
+            },
+            cylinderSection: {
+                id: 'cylinderSection',
+                color: '#F59E0B',
+                leftBadge: 'Cilinder Snede D',
+                rightBadge: 'Cirkel',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Cylinder wireframe background dashed half -->
+                        <path d="M 20,75 A 30,10 0 0,1 80,75" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <!-- Cylinder wireframe foreground solid half -->
+                        <path d="M 80,75 A 30,10 0 0,1 20,75" fill="none" stroke="#0284c7" stroke-width="2" />
+                        <!-- Cylinder top ellipse -->
+                        <ellipse cx="50" cy="25" rx="30" ry="10" fill="none" stroke="#0284c7" stroke-width="2" />
+                        <!-- Cylinder side vertical lines -->
+                        <line x1="20" y1="25" x2="20" y2="75" stroke="#0284c7" stroke-width="2" />
+                        <line x1="80" y1="25" x2="80" y2="75" stroke="#0284c7" stroke-width="2" />
+                        <!-- Red horizontal cut slice (Cut D -> Cirkel) -->
+                        <ellipse cx="50" cy="50" rx="30" ry="10" fill="#F59E0B" fill-opacity="0.25" stroke="#F59E0B" stroke-width="2.5" />
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="48" r="24" fill="#FEF9C3" stroke="#1D4ED8" stroke-width="2.5" />
+                        <circle cx="50" cy="48" r="28" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <text x="50" y="85" fill="#D97706" font-size="9" text-anchor="middle" font-weight="bold">Cirkel</text>
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 7 DATA: Gelijke Plakken Snijden (image_d1409d.png & image_d1407f.png)
+        const EQUAL_SLICES_DATA = {
+            equalA: {
+                id: 'equalA',
+                color: '#FBBF24', // Geel
+                leftBadge: 'Figuur A 📐',
+                rightBadge: 'L-Plakken 📐',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- L-kolom isometrisch -->
+                        <g stroke="#D01D53" stroke-width="1.5" stroke-linejoin="round">
+                            <polygon points="30,70 50,60 65,72 55,79 45,71 30,82" fill="#FEF3C7" />
+                            <line x1="30" y1="20" x2="30" y2="70" />
+                            <line x1="50" y1="10" x2="50" y2="60" />
+                            <line x1="65" y1="22" x2="65" y2="72" />
+                            <line x1="55" y1="29" x2="55" y2="79" />
+                            <line x1="45" y1="21" x2="45" y2="71" />
+                            <line x1="30" y1="32" x2="30" y2="82" />
+                            <polygon points="30,20 50,10 65,22 55,29 45,21 30,32" fill="#FBBF24" />
+                            <!-- Cut direction horizontal arrows (verwijst naar de globale marker #arrow) -->
+                            <line x1="72" y1="35" x2="72" y2="55" stroke="#EF4444" stroke-width="1.5" marker-end="url(#arrow)" />
+                        </g>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="25,25 65,25 65,45 45,45 45,75 25,75" fill="#FBBF24" stroke="#D01D53" stroke-width="2" />
+                        <rect x="5" y="80" width="90" height="15" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+                        <text x="50" y="91" fill="#D97706" font-size="7" text-anchor="middle" font-weight="bold">Ja! Altijd dezelfde L-vorm</text>
+                    </svg>
+                `
+            },
+            equalB: {
+                id: 'equalB',
+                color: '#F43F5E', // Roze
+                leftBadge: 'Figuur B 📐',
+                rightBadge: 'Trapezium-Plakken 📐',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Trapezium balk isometrisch -->
+                        <g stroke="#1D4ED8" stroke-width="1.5" stroke-linejoin="round">
+                            <polygon points="55,45 75,20 95,20 85,45" fill="#EE6B8E" />
+                            <polygon points="15,60 35,35 75,20 55,45" fill="#E11D48" fill-opacity="0.5" />
+                            <polygon points="35,35 55,35 95,20 75,20" fill="#FDA4AF" />
+                            <polygon points="15,60 35,35 55,35 45,60" fill="#F43F5E" />
+                        </g>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="20,70 35,30 65,30 80,70" fill="#F43F5E" stroke="#1D4ED8" stroke-width="2" />
+                        <rect x="5" y="80" width="90" height="15" rx="4" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1"/>
+                        <text x="50" y="91" fill="#E11D48" font-size="7" text-anchor="middle" font-weight="bold">Ja! Altijd gelijke trapeziums</text>
+                    </svg>
+                `
+            },
+            equalC: {
+                id: 'equalC',
+                color: '#3B82F6', // Blauw
+                leftBadge: 'Figuur C 📐',
+                rightBadge: 'Krimpende Plakken 📐',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Afgeknotte piramide -->
+                        <g stroke="#1E40AF" stroke-width="1.5" stroke-linejoin="round">
+                            <polygon points="15,75 50,60 85,75 50,90" fill="#93C5FD" />
+                            <polygon points="15,75 38,35 50,28 50,60" fill="#60A5FA" />
+                            <polygon points="85,75 62,35 50,28 50,60" fill="#3B82F6" />
+                            <polygon points="15,75 38,35 50,42 50,90" fill="#2563EB" />
+                            <polygon points="85,75 62,35 50,42 50,90" fill="#1D4ED8" />
+                            <polygon points="38,35 50,42 62,35 50,28" fill="#DBEAFE" />
+                        </g>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <rect x="20" y="20" width="50" height="50" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="3 3" />
+                        <rect x="30" y="30" width="30" height="30" fill="#93C5FD" stroke="#1D4ED8" stroke-width="2" />
+                        <line x1="20" y1="20" x2="30" y2="30" stroke="#1D4ED8" stroke-width="1" />
+                        <line x1="70" y1="20" x2="60" y2="30" stroke="#1D4ED8" stroke-width="1" />
+                        <line x1="70" y1="70" x2="60" y2="60" stroke="#1D4ED8" stroke-width="1" />
+                        <line x1="20" y1="70" x2="30" y2="60" stroke="#1D4ED8" stroke-width="1" />
+                        <rect x="5" y="80" width="90" height="15" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+                        <text x="50" y="91" fill="#1D4ED8" font-size="7" text-anchor="middle" font-weight="bold">Nee! Plakken worden kleiner</text>
+                    </svg>
+                `
+            },
+            equalD: {
+                id: 'equalD',
+                color: '#10B981', // Groen (Kegel)
+                leftBadge: 'Kegel D 📐',
+                rightBadge: 'Ronde Plakken 📐',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Kegel isometrisch -->
+                        <g stroke="#047857" stroke-width="1.5" stroke-linejoin="round">
+                            <ellipse cx="50" cy="75" rx="30" ry="10" fill="#6EE7B7" />
+                            <polygon points="20,75 50,20 80,75" fill="#34D399" fill-opacity="0.7" />
+                            <path d="M 20,75 A 30,10 0 0,0 80,75" fill="none" stroke="#047857" stroke-width="1.5" />
+                        </g>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <circle cx="50" cy="45" r="28" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="3 3" />
+                        <circle cx="50" cy="45" r="14" fill="#A7F3D0" stroke="#047857" stroke-width="2" />
+                        <rect x="5" y="80" width="90" height="15" rx="4" fill="#E6F4EA" stroke="#059669" stroke-width="1"/>
+                        <text x="50" y="91" fill="#047857" font-size="7" text-anchor="middle" font-weight="bold">Nee! Cirkels krimpen naar top</text>
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 8 DATA: Cirkeldoorsneden (image_d13cc0.png & image_d13ca2.png)
+        const CIRCLE_SECTIONS_DATA = {
+            coneCircle: {
+                id: 'coneCircle',
+                color: '#0D9488',
+                leftBadge: 'Figuur 1 📐',
+                rightBadge: 'Doorsnede 1',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Base dashed back -->
+                        <path d="M 20,75 A 30,10 0 0,1 80,75" fill="none" stroke="#0D9488" stroke-dasharray="3 3" stroke-width="1.5"/>
+                        <!-- Base solid front -->
+                        <path d="M 80,75 A 30,10 0 0,1 20,75" fill="none" stroke="#0D9488" stroke-width="2"/>
+                        <!-- Sides -->
+                        <line x1="20" y1="75" x2="50" y2="15" stroke="#0D9488" stroke-width="2"/>
+                        <line x1="80" y1="75" x2="50" y2="15" stroke="#0D9488" stroke-width="2"/>
+                        <!-- Label 1 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">1</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Mini Cone with slicing plane -->
+                        <path d="M 30,70 A 20,7 0 0,1 70,70" fill="none" stroke="#94A3B8" stroke-dasharray="2 2" stroke-width="1"/>
+                        <path d="M 70,70 A 20,7 0 0,1 30,70" fill="none" stroke="#94A3B8" stroke-width="1"/>
+                        <line x1="30" y1="70" x2="50" y2="25" stroke="#94A3B8" stroke-width="1"/>
+                        <line x1="70" y1="70" x2="50" y2="25" stroke="#94A3B8" stroke-width="1"/>
+                        
+                        <!-- Horizontal slicing plane -->
+                        <polygon points="20,50 80,45 75,55 15,60" fill="#10B981" fill-opacity="0.3" stroke="#059669" stroke-width="1.5" />
+                        
+                        <!-- Highlighted circular cross-section -->
+                        <ellipse cx="50" cy="51" rx="11" ry="4" fill="#6EE7B7" stroke="#059669" stroke-width="2" />
+                        
+                        <rect x="5" y="76" width="90" height="15" rx="4" fill="#E6F4EA" stroke="#10B981" stroke-width="1"/>
+                        <text x="50" y="87" fill="#047857" font-size="7" text-anchor="middle" font-weight="bold">Ja! Cirkel mogelijk 🟢</text>
+                    </svg>
+                `
+            },
+            balkNoCircle: {
+                id: 'balkNoCircle',
+                color: '#2563EB',
+                leftBadge: 'Figuur 2 📐',
+                rightBadge: 'Doorsnede 2',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Front face -->
+                        <rect x="25" y="40" width="40" height="35" fill="none" stroke="#2563EB" stroke-width="2"/>
+                        <!-- Top face -->
+                        <polygon points="25,40 65,40 75,25 35,25" fill="none" stroke="#2563EB" stroke-width="2"/>
+                        <!-- Side face visible lines -->
+                        <line x1="65" y1="75" x2="75" y2="60" stroke="#2563EB" stroke-width="2"/>
+                        <line x1="75" y1="60" x2="75" y2="25" stroke="#2563EB" stroke-width="2"/>
+                        <!-- Hidden dashed lines -->
+                        <line x1="25" y1="75" x2="35" y2="60" stroke="#2563EB" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="35" y1="60" x2="75" y2="60" stroke="#2563EB" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="35" y1="25" x2="35" y2="60" stroke="#2563EB" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <!-- Label 2 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">2</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Mini Balk with slice -->
+                        <rect x="35" y="30" width="30" height="35" fill="none" stroke="#94A3B8" stroke-width="1"/>
+                        <polygon points="25,50 75,42 70,55 20,63" fill="#EF4444" fill-opacity="0.2" stroke="#DC2626" stroke-width="1.5" />
+                        
+                        <!-- Highlighted rectangular cut (can never be a circle) -->
+                        <rect x="35" y="44" width="30" height="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" />
+                        
+                        <rect x="5" y="76" width="90" height="15" rx="4" fill="#FEF2F2" stroke="#EF4444" stroke-width="1"/>
+                        <text x="50" y="87" fill="#DC2626" font-size="7" text-anchor="middle" font-weight="bold">Nee! Nooit een cirkel ❌</text>
+                    </svg>
+                `
+            },
+            cylinderCircle: {
+                id: 'cylinderCircle',
+                color: '#EC4899',
+                leftBadge: 'Figuur 3 📐',
+                rightBadge: 'Doorsnede 3',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Base dashed back -->
+                        <path d="M 20,70 A 30,10 0 0,1 80,70" fill="none" stroke="#EC4899" stroke-dasharray="3 3" stroke-width="1.5"/>
+                        <!-- Base solid front -->
+                        <path d="M 80,70 A 30,10 0 0,1 20,70" fill="none" stroke="#EC4899" stroke-width="2"/>
+                        <!-- Top ellipse -->
+                        <ellipse cx="50" cy="30" rx="30" ry="10" fill="none" stroke="#EC4899" stroke-width="2" />
+                        <!-- Sides -->
+                        <line x1="20" y1="30" x2="20" y2="70" stroke="#EC4899" stroke-width="2"/>
+                        <line x1="80" y1="30" x2="80" y2="70" stroke="#EC4899" stroke-width="2"/>
+                        <!-- Label 3 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">3</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Mini Cylinder with slice -->
+                        <ellipse cx="50" cy="30" rx="20" ry="7" fill="none" stroke="#94A3B8" stroke-width="1" />
+                        <path d="M 30,65 A 20,7 0 0,0 70,65" fill="none" stroke="#94A3B8" stroke-width="1" />
+                        <line x1="30" y1="30" x2="30" y2="65" stroke="#94A3B8" stroke-width="1" />
+                        <line x1="70" y1="30" x2="70" y2="65" stroke="#94A3B8" stroke-width="1" />
+                        
+                        <!-- Horizontal slice -->
+                        <polygon points="15,48 85,43 75,55 5,60" fill="#10B981" fill-opacity="0.3" stroke="#059669" stroke-width="1.5" />
+                        
+                        <!-- Circular cross-section ellipse -->
+                        <ellipse cx="50" cy="51" rx="20" ry="7" fill="#6EE7B7" stroke="#059669" stroke-width="2" />
+                        
+                        <rect x="5" y="76" width="90" height="15" rx="4" fill="#E6F4EA" stroke="#10B981" stroke-width="1"/>
+                        <text x="50" y="87" fill="#047857" font-size="7" text-anchor="middle" font-weight="bold">Ja! Cirkel mogelijk 🟢</text>
+                    </svg>
+                `
+            },
+            pyramidNoCircle: {
+                id: 'pyramidNoCircle',
+                color: '#F59E0B',
+                leftBadge: 'Figuur 4 📐',
+                rightBadge: 'Doorsnede 4',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Hidden dashed back lines -->
+                        <line x1="30" y1="50" x2="80" y2="50" stroke="#F59E0B" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="30" y1="50" x2="20" y2="72" stroke="#F59E0B" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <line x1="50" y1="20" x2="30" y2="50" stroke="#F59E0B" stroke-dasharray="3 3" stroke-width="1.2"/>
+                        <!-- Visible solid lines -->
+                        <line x1="20" y1="72" x2="70" y2="72" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="70" y1="72" x2="80" y2="50" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="50" y1="20" x2="20" y2="72" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="50" y1="20" x2="70" y2="72" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="50" y1="20" x2="80" y2="50" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                        <!-- Label 4 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">4</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Mini Pyramid with slice -->
+                        <line x1="30" y1="70" x2="70" y2="70" stroke="#94A3B8" stroke-width="1"/>
+                        <line x1="30" y1="70" x2="50" y2="25" stroke="#94A3B8" stroke-width="1"/>
+                        <line x1="70" y1="70" x2="50" y2="25" stroke="#94A3B8" stroke-width="1"/>
+                        
+                        <!-- Horizontal slice -->
+                        <polygon points="15,48 85,43 75,55 5,60" fill="#EF4444" fill-opacity="0.2" stroke="#DC2626" stroke-width="1.5" />
+                        
+                        <!-- Square cross-section -->
+                        <polygon points="40,49 60,49 63,44 43,44" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8" />
+                        
+                        <rect x="5" y="76" width="90" height="15" rx="4" fill="#FEF2F2" stroke="#EF4444" stroke-width="1"/>
+                        <text x="50" y="87" fill="#DC2626" font-size="7" text-anchor="middle" font-weight="bold">Nee! Nooit een cirkel ❌</text>
+                    </svg>
+                `
+            }
+        };
+
+        // NIVEAU 9 DATA: Prismanaam en eigenschappen (image_d0547f.png)
+        const PRISM_IDENTIFICATION_DATA = {
+            triangularPrism: {
+                id: 'triangularPrism',
+                color: '#F59E0B', // Amber / Geel-oranje
+                leftBadge: 'Figuur 1 📐',
+                rightBadge: 'Driehoekig Prisma',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Liggend driehoekig prisma -->
+                        <!-- Back-cap dashed -->
+                        <polygon points="55,30 85,38 70,12" fill="none" stroke="#B45309" stroke-dasharray="2 2" stroke-width="1.2" />
+                        <line x1="15" y1="65" x2="55" y2="30" stroke="#B45309" stroke-dasharray="2 2" stroke-width="1.2" />
+                        <!-- Side panels -->
+                        <polygon points="15,65 45,73 85,38 55,30" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5" />
+                        <polygon points="45,73 30,42 70,12 85,38" fill="#FBBF24" stroke="#B45309" stroke-width="1.5" />
+                        <!-- Front-cap -->
+                        <polygon points="15,65 45,73 30,42" fill="#F59E0B" stroke="#B45309" stroke-width="2" />
+                        <!-- Front top edge -->
+                        <line x1="30" y1="42" x2="70" y2="12" stroke="#B45309" stroke-width="2" />
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">1</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="25,25 75,25 50,65" fill="#FEF3C7" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round" />
+                        <rect x="5" y="78" width="90" height="18" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1"/>
+                        <text x="50" y="89" fill="#B45309" font-size="7" text-anchor="middle" font-weight="bold">Ja, een prisma! (Met driehoek)</text>
+                    </svg>
+                `
+            },
+            octagonalPrism: {
+                id: 'octagonalPrism',
+                color: '#10B981', // Groen/Teal
+                leftBadge: 'Figuur 2 📐',
+                rightBadge: 'Achthoekig Prisma',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Liggend achthoekig prisma -->
+                        <!-- Back-cap dashed -->
+                        <polygon points="15,35 25,25 38,25 48,35 48,48 38,58 25,58 15,48" fill="none" stroke="#047857" stroke-dasharray="2 2" stroke-width="1.2" />
+                        <!-- Connection lines -->
+                        <line x1="15" y1="35" x2="50" y2="35" stroke="#047857" stroke-dasharray="2 2" stroke-width="1.2" />
+                        <line x1="25" y1="25" x2="60" y2="25" stroke="#047857" stroke-width="1.5" />
+                        <line x1="38" y1="25" x2="73" y2="25" stroke="#047857" stroke-width="1.5" />
+                        <line x1="48" y1="35" x2="83" y2="35" stroke="#047857" stroke-width="1.5" />
+                        <line x1="48" y1="48" x2="83" y2="48" stroke="#047857" stroke-width="1.5" />
+                        <line x1="38" y1="58" x2="73" y2="58" stroke="#047857" stroke-width="1.5" />
+                        <line x1="25" y1="58" x2="60" y2="58" stroke="#047857" stroke-width="1.5" />
+                        <line x1="15" y1="48" x2="50" y2="48" stroke="#047857" stroke-width="1.5" />
+                        <!-- Side panels -->
+                        <polygon points="25,25 38,25 73,25 60,25" fill="#A7F3D0" stroke="#047857" stroke-width="1" />
+                        <polygon points="38,25 48,35 83,35 73,25" fill="#6EE7B7" stroke="#047857" stroke-width="1" />
+                        <polygon points="48,35 48,48 83,48 83,35" fill="#34D399" stroke="#047857" stroke-width="1" />
+                        <polygon points="48,48 38,58 73,58 83,48" fill="#059669" stroke="#047857" stroke-width="1" />
+                        <polygon points="38,58 25,58 60,58 73,58" fill="#047857" stroke="#047857" stroke-width="1" />
+                        <!-- Front-cap -->
+                        <polygon points="50,35 60,25 73,25 83,35 83,48 73,58 60,58 50,48" fill="#10B981" stroke="#047857" stroke-width="2" />
+                        <!-- Label 2 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">2</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="40,20 60,20 75,35 75,55 60,70 40,70 25,55 25,35" fill="#A7F3D0" stroke="#047857" stroke-width="2.5" stroke-linejoin="round" />
+                        <rect x="5" y="78" width="90" height="18" rx="4" fill="#E6F4EA" stroke="#047857" stroke-width="1"/>
+                        <text x="50" y="89" fill="#047857" font-size="7" text-anchor="middle" font-weight="bold">Ja, een prisma! (Met achthoek)</text>
+                    </svg>
+                `
+            },
+            truncatedCone: {
+                id: 'truncatedCone',
+                color: '#3B82F6', // Blauw
+                leftBadge: 'Figuur 3 📐',
+                rightBadge: 'Afgeknotte Kegel',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Base back dashed -->
+                        <path d="M 20,70 A 30,10 0 0,1 80,70" fill="none" stroke="#1E40AF" stroke-dasharray="3 3" stroke-width="1.5" />
+                        <!-- Base front solid -->
+                        <path d="M 80,70 A 30,10 0 0,1 20,70" fill="none" stroke="#1E40AF" stroke-width="2" />
+                        <!-- Base fill -->
+                        <ellipse cx="50" cy="70" rx="30" ry="10" fill="#93C5FD" fill-opacity="0.5" />
+                        <!-- Shaded side body -->
+                        <polygon points="35,30 65,30 80,70 20,70" fill="#3B82F6" fill-opacity="0.7" stroke="#1E40AF" stroke-width="1" />
+                        <!-- Top cap ellipse -->
+                        <ellipse cx="50" cy="30" rx="15" ry="5" fill="#DBEAFE" stroke="#1E40AF" stroke-width="2" />
+                        <!-- Outer lines -->
+                        <line x1="20" y1="70" x2="35" y2="30" stroke="#1E40AF" stroke-width="2" />
+                        <line x1="80" y1="70" x2="65" y2="30" stroke="#1E40AF" stroke-width="2" />
+                        <!-- Label 3 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">3</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <ellipse cx="50" cy="30" rx="20" ry="7" fill="none" stroke="#1D4ED8" stroke-width="1.5" />
+                        <ellipse cx="50" cy="55" rx="30" ry="10" fill="#93C5FD" stroke="#1D4ED8" stroke-width="2" />
+                        <line x1="20" y1="50" x2="80" y2="50" stroke="#EF4444" stroke-width="2" stroke-dasharray="3 3" />
+                        <rect x="5" y="78" width="90" height="18" rx="4" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1"/>
+                        <text x="50" y="89" fill="#1D4ED8" font-size="7" text-anchor="middle" font-weight="bold">Nee! Geen prisma (Cirkelvlakken)</text>
+                    </svg>
+                `
+            },
+            normalCone: {
+                id: 'normalCone',
+                color: '#8B5CF6', // Paars
+                leftBadge: 'Figuur 4 📐',
+                rightBadge: 'Kegel',
+                leftSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <!-- Base dashed back -->
+                        <path d="M 20,70 A 30,10 0 0,1 80,70" fill="none" stroke="#7C3AED" stroke-dasharray="3 3" stroke-width="1.5" />
+                        <!-- Base solid front -->
+                        <path d="M 80,70 A 30,10 0 0,1 20,70" fill="none" stroke="#7C3AED" stroke-width="2" />
+                        <!-- Base fill -->
+                        <ellipse cx="50" cy="70" rx="30" ry="10" fill="#DDD6FE" fill-opacity="0.6" />
+                        <!-- Body side shading -->
+                        <polygon points="20,70 50,15 80,70" fill="#8B5CF6" fill-opacity="0.7" stroke="#7C3AED" stroke-width="1.5" />
+                        <!-- Cone side outlines -->
+                        <line x1="20" y1="70" x2="50" y2="15" stroke="#7C3AED" stroke-width="2" />
+                        <line x1="80" y1="75" x2="50" y2="15" stroke="#7C3AED" stroke-width="2" />
+                        <!-- Label 4 -->
+                        <circle cx="50" cy="85" r="8" fill="#D01D53"/>
+                        <text x="50" y="88" fill="#FFF" font-size="9" text-anchor="middle" font-weight="bold">4</text>
+                    </svg>
+                `,
+                rightSvg: `
+                    <svg viewBox="0 0 100 100" class="w-16 h-16 md:w-20 md:h-20 mx-auto drop-shadow-sm">
+                        <polygon points="20,70 50,20 80,70" fill="#DDD6FE" stroke="#7C3AED" stroke-width="2.5" />
+                        <ellipse cx="50" cy="70" rx="30" ry="10" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="3 3" />
+                        <rect x="5" y="78" width="90" height="18" rx="4" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1"/>
+                        <text x="50" y="89" fill="#7C3AED" font-size="7" text-anchor="middle" font-weight="bold">Nee! Geen prisma (Loopt in punt)</text>
+                    </svg>
+                `
+            }
+        };
+
+        // Algemene Level Configuraties
+        const LEVEL_CONFIGS = {
+            level1: {
+                title: "Niveau 1: Groente & Fruit Koppelspel 🍎",
+                subtitle: "Sleep of klik om de hele groenten en fruit te verbinden met hun doorgesneden helften!",
+                originalLeftOrder: ['mushroom', 'radish', 'eggplant', 'avocado', 'tomato'],
+                originalRightOrder: ['avocado', 'eggplant', 'mushroom', 'radish', 'tomato'],
+                totalPairs: 5,
+                data: FOOD_DATA,
+                victoryText: "Fantastisch gedaan! Je hebt alle groenten en fruit perfect herkend en verbonden!"
+            },
+            level2: {
+                title: "Niveau 2: Kubussen & Snijvlakken 🧊",
+                subtitle: "Kijk goed! Welk plat snijvlak hoort bij de aangesneden driedimensionale kubus?",
+                originalLeftOrder: ['cube1', 'cube2', 'cube3', 'cube4'],
+                originalRightOrder: ['cube1', 'cube2', 'cube3', 'cube4'],
+                totalPairs: 4,
+                data: CUBE_DATA,
+                victoryText: "Wauw! Je hebt een uitstekend ruimtelijk inzicht! Alle kubussen kloppen!"
+            },
+            level3: {
+                title: "Niveau 3: Doorsneden van een Ei 🥚",
+                subtitle: "Super uitdagend! Welke eier-doorsnede hoort bij welke gekleurde snijlijn?",
+                originalLeftOrder: ['eggA', 'eggB', 'eggC', 'eggD'],
+                originalRightOrder: ['eggA', 'eggB', 'eggC', 'eggD'],
+                totalPairs: 4,
+                data: EGG_DATA,
+                victoryText: "Geweldig! Je hebt deze moeilijke eier-doorsneden helemaal goed opgelost!"
+            },
+            level4: {
+                title: "Niveau 4: Dwars- & Lengtedoorsneden 🍊",
+                subtitle: "Zoals in de opgave! Hoort de getekende doorsnede bij Foto 1 (dwars) of Foto 2 (lengte)?",
+                originalLeftOrder: ['orangeTransverse', 'orangeLongitudinal', 'appleTransverse', 'appleLongitudinal'],
+                originalRightOrder: ['appleLongitudinal', 'orangeTransverse', 'orangeLongitudinal', 'appleTransverse'],
+                totalPairs: 4,
+                data: CROSS_SECTION_DATA,
+                victoryText: "Uitstekend! Je begrijpt nu perfect het verschil tussen dwarsdoorsneden en lengtedoorsneden van fruit!"
+            },
+            level5: {
+                title: "Niveau 5: Bouwwerken & Zaagsneden 🪵",
+                subtitle: "Kijk goed naar de houten blokken! Welke zaagsnede (links) hoort bij de juiste 2D doorsnede (rechts)?",
+                originalLeftOrder: ['sawA', 'sawB', 'sawC', 'sawD'],
+                originalRightOrder: ['sawC', 'sawA', 'sawD', 'sawB'],
+                totalPairs: 4,
+                data: STRUCTURE_SAW_DATA,
+                victoryText: "Superieur! Je kunt driedimensionale bouwwerken perfect in gedachten doorsnijden!"
+            },
+            level6: {
+                title: "Niveau 6: Doorsneden van Figuren 📐",
+                subtitle: "Kijk goed naar de rode snijlijnen! Welke platte 2D-vorm (rechts) ontstaat er door de snede van de figuur?",
+                originalLeftOrder: ['pyramidA', 'pyramidB', 'pyramidC', 'cylinderSection'],
+                originalRightOrder: ['cylinderSection', 'pyramidA', 'pyramidC', 'pyramidB'],
+                totalPairs: 4,
+                data: SHAPE_SECTION_DATA,
+                victoryText: "Adembenemend! Je hebt alle complexe ruimtelijke doorsneden van piramides en cilinders foutloos gekoppeld!"
+            },
+            level7: {
+                title: "Niveau 7: Gelijke Plakken Snijden? 🔪",
+                subtitle: "Welke ruimtefiguren kun je in gelijke plakken snijden? Koppel de figuren aan hun doorsnede-eigenschappen!",
+                originalLeftOrder: ['equalA', 'equalB', 'equalC', 'equalD'],
+                originalRightOrder: ['equalC', 'equalA', 'equalD', 'equalB'],
+                totalPairs: 4,
+                data: EQUAL_SLICES_DATA,
+                victoryText: "Uitstekend! Je herkent prisma's nu feilloos aan hun identieke doorsneden!"
+            },
+            level8: {
+                title: "Niveau 8: Cirkeldoorsneden zoeken? 🟢",
+                subtitle: "Bij welke van deze ruimtefiguren kun je een cirkel als doorsnede krijgen? Koppel de juiste figuren!",
+                originalLeftOrder: ['coneCircle', 'balkNoCircle', 'cylinderCircle', 'pyramidNoCircle'],
+                originalRightOrder: ['cylinderCircle', 'pyramidNoCircle', 'coneCircle', 'balkNoCircle'],
+                totalPairs: 4,
+                data: CIRCLE_SECTIONS_DATA,
+                victoryText: "Magnifiek! Je hebt geleerd dat een kegel (1) en cilinder (3) cirkeldoorsneden kunnen hebben, terwijl een balk (2) en piramide (4) dat niet kunnen!"
+            },
+            level9: {
+                title: "Niveau 9: Prisma of geen prisma? 💎",
+                subtitle: "Kun jij de prisma's herkennen? Koppel de 3D-figuren aan de juiste omschrijving over grondvlakken en vormen!",
+                originalLeftOrder: ['triangularPrism', 'octagonalPrism', 'truncatedCone', 'normalCone'],
+                originalRightOrder: ['truncatedCone', 'triangularPrism', 'normalCone', 'octagonalPrism'],
+                totalPairs: 4,
+                data: PRISM_IDENTIFICATION_DATA,
+                victoryText: "Wauw, subliem! Je kunt prisma's (zoals figuur 1 en 2) nu perfect onderscheiden van niet-prisma's (zoals figuur 3 en 4)!"
+            }
+        };
+
+        // Speltoestand (state)
+        let activeLevel = 'level1';
+        let leftOrder = [];
+        let rightOrder = [];
+        let selectedLeft = null;
+        let selectedRight = null;
+        let matchedPairs = []; // Slaat de IDs van goede koppelingen op
+        let levelStatus = { level1: false, level2: false, level3: false, level4: false, level5: false, level6: false, level7: false, level8: false, level9: false };
+        let attemptCount = 0; // Telt pogingen om sterrenrating te berekenen
+        let wrongAttempts = 0;
+
+        // Sleep-toestand variabelen (Drag and Drop)
+        let isDragging = false;
+        let dragStartData = null; // { id, side, clientX, clientY, dotX, dotY }
+        let currentTouchPos = { x: 0, y: 0 };
+
+        // Automatische doorstroom timers
+        let countdownTimer = null;
+        let countdownVal = 3;
+
+        // Audio-toestand
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx && audioEnabled) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Toggle geluid aan/uit
+        function toggleSound() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('btn-sound');
+            const icon = document.getElementById('sound-icon');
+            if (audioEnabled) {
+                icon.innerText = '🔊';
+                btn.className = "p-2.5 bg-sky-50 hover:bg-sky-100 rounded-xl transition-all border border-sky-200 text-sky-600 flex items-center gap-1.5 text-sm font-bold active:scale-95";
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } else {
+                icon.innerText = '🔇';
+                btn.className = "p-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all border border-slate-300 text-slate-500 flex items-center gap-1.5 text-sm font-bold active:scale-95";
+            }
+        }
+
+        // Synthesizer geluiden bouwen
+        function playSound(freqs, duration, type = 'sine') {
+            if (!audioEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx || audioCtx.state === 'suspended') return;
+                const now = audioCtx.currentTime;
+                freqs.forEach((f) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(f.freq, now + (f.delay || 0));
+                    gain.gain.setValueAtTime(0.12, now + (f.delay || 0));
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + (f.delay || 0) + (f.dur || duration));
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + (f.delay || 0));
+                    osc.stop(now + (f.delay || 0) + (f.dur || duration) + 0.1);
+                });
+            } catch (e) {
+                console.log("Audio afspelen mislukt: ", e);
+            }
+        }
+
+        function playCorrectSound() {
+            playSound([
+                { freq: 523.25, delay: 0, dur: 0.12 }, // C5
+                { freq: 659.25, delay: 0.08, dur: 0.12 }, // E5
+                { freq: 783.99, delay: 0.16, dur: 0.25 }  // G5
+            ], 0.4, 'triangle');
+        }
+
+        function playIncorrectSound() {
+            playSound([
+                { freq: 180, delay: 0, dur: 0.15 },
+                { freq: 130, delay: 0.08, dur: 0.22 }
+            ], 0.3, 'sawtooth');
+        }
+
+        function playVictorySound() {
+            playSound([
+                { freq: 523.25, delay: 0, dur: 0.12 },
+                { freq: 659.25, delay: 0.1, dur: 0.12 },
+                { freq: 783.99, delay: 0.2, dur: 0.12 },
+                { freq: 1046.50, delay: 0.3, dur: 0.5 } // C6
+            ], 1.0, 'triangle');
+        }
+
+        // Help Modal toggle
+        function toggleHelpModal(show) {
+            const modal = document.getElementById('help-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Victory Modal toggle
+        function toggleVictoryModal(show) {
+            const modal = document.getElementById('victory-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Verwisselen van Niveau
+        function switchLevel(lvlId) {
+            initAudio();
+            
+            // Fout hersteld: Cancel de actieve aftel-timer direct als het niveau handmatig wisselt!
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            toggleVictoryModal(false);
+
+            activeLevel = lvlId;
+            selectedLeft = null;
+            selectedRight = null;
+            matchedPairs = [];
+            attemptCount = 0;
+            wrongAttempts = 0;
+
+            const config = LEVEL_CONFIGS[lvlId];
+            
+            // Pas teksten aan
+            document.getElementById('level-title').innerText = config.title;
+            document.getElementById('level-subtitle').innerText = config.subtitle;
+            document.getElementById('total-val').innerText = config.totalPairs;
+
+            // Direct husselen voor een leuk spelelement per niveauwissel
+            leftOrder = [...config.originalLeftOrder];
+            rightOrder = shuffleArray([...config.originalRightOrder]);
+
+            // Update Tab styles
+            ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9'].forEach(lvl => {
+                const num = lvl.slice(-1);
+                const btn = document.getElementById(`tab-lvl${num}`);
+                if (activeLevel === lvl) {
+                    btn.className = "px-3 py-1.5 font-bold text-sky-600 border-b-4 border-sky-500 rounded-t-lg transition-all flex items-center gap-1 cursor-pointer";
+                } else {
+                    btn.className = "px-3 py-1.5 font-bold text-slate-400 hover:text-sky-500 border-b-4 border-transparent rounded-t-lg transition-all flex items-center gap-1 cursor-pointer";
+                }
+            });
+
+            updateBadgeProgress();
+            renderCards();
+        }
+
+        // Voortgangbadges bijwerken
+        function updateBadgeProgress() {
+            ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9'].forEach(lvl => {
+                const num = lvl.slice(-1);
+                const badge = document.getElementById(`badge-level${num}`);
+                if (levelStatus[lvl]) {
+                    badge.innerHTML = "✓";
+                    badge.className = "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-500 text-white shadow-md transition-all";
+                } else if (activeLevel === lvl) {
+                    badge.innerHTML = num;
+                    badge.className = "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-sky-500 text-white shadow-md ring-4 ring-sky-200 scale-110 transition-all";
+                } else {
+                    badge.innerHTML = num;
+                    badge.className = "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-slate-100 text-slate-400 transition-all";
+                }
+            });
+        }
+
+        // Bereken lokale coördinaten binnen de SVG
+        function getLocalSvgCoords(clientX, clientY) {
+            const svg = document.getElementById('lines-svg');
+            const rect = svg.getBoundingClientRect();
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        // Koppelingslijnen tekenen tussen de stipjes
+        function drawAllLines() {
+            const svg = document.getElementById('lines-svg');
+            
+            // Verwijder eerst alle oude definitieve lijnen
+            const oldLines = svg.querySelectorAll('.permanent-line');
+            oldLines.forEach(l => l.remove());
+            
+            const arenaRect = document.getElementById('game-arena').getBoundingClientRect();
+            const config = LEVEL_CONFIGS[activeLevel];
+
+            matchedPairs.forEach(id => {
+                const leftDot = document.getElementById(`dot-left-${id}`);
+                const rightDot = document.getElementById(`dot-right-${id}`);
+                
+                if (leftDot && rightDot) {
+                    const rectLeft = leftDot.getBoundingClientRect();
+                    const rectRight = rightDot.getBoundingClientRect();
+
+                    const x1 = rectLeft.left - arenaRect.left + rectLeft.width / 2;
+                    const y1 = rectLeft.top - arenaRect.top + rectLeft.height / 2;
+                    const x2 = rectRight.left - arenaRect.left + rectRight.width / 2;
+                    const y2 = rectRight.top - arenaRect.top + rectRight.height / 2;
+
+                    // Handgetekende Bezier curve voor een vriendelijker effect
+                    const cx = (x1 + x2) / 2;
+                    const cy = ((y1 + y2) / 2) + 12;
+                    const pathD = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+
+                    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    path.setAttribute("d", pathD);
+                    path.setAttribute("fill", "none");
+                    path.setAttribute("stroke", config.data[id].color || '#38BDF8');
+                    path.setAttribute("stroke-width", "6");
+                    path.setAttribute("stroke-linecap", "round");
+                    path.setAttribute("class", "permanent-line transition-all duration-300 drop-shadow-md");
+                    
+                    // Voeg animatie-effect toe
+                    path.setAttribute("stroke-dasharray", "1000");
+                    path.setAttribute("stroke-dashoffset", "1000");
+                    svg.appendChild(path);
+                    
+                    // Trigger reflow om de tekenanimatie te starten
+                    path.getBoundingClientRect();
+                    path.style.transition = "stroke-dashoffset 0.5s ease-out";
+                    path.style.strokeDashoffset = "0";
+                }
+            });
+        }
+
+        // Tijdelijke sleeplijn updaten
+        function updateDragLine(x2, y2) {
+            const svg = document.getElementById('lines-svg');
+            let tempLine = document.getElementById('temp-drag-line');
+            
+            if (!tempLine) {
+                tempLine = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                tempLine.setAttribute("id", "temp-drag-line");
+                tempLine.setAttribute("fill", "none");
+                tempLine.setAttribute("stroke", LEVEL_CONFIGS[activeLevel].data[dragStartData.id].color || '#38BDF8');
+                tempLine.setAttribute("stroke-width", "5");
+                tempLine.setAttribute("stroke-linecap", "round");
+                tempLine.setAttribute("stroke-dasharray", "8 4");
+                tempLine.setAttribute("class", "drop-shadow-sm pointer-events-none");
+                svg.appendChild(tempLine);
+            }
+
+            const x1 = dragStartData.dotX;
+            const y1 = dragStartData.dotY;
+
+            // Mooie curve tijdens het slepen
+            const cx = (x1 + x2) / 2;
+            const cy = ((y1 + y2) / 2) + 10;
+            tempLine.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+        }
+
+        // Verwijder tijdelijke sleeplijn
+        function removeDragLine() {
+            const tempLine = document.getElementById('temp-drag-line');
+            if (tempLine) tempLine.remove();
+        }
+
+        // Feestelijke confetti shower
+        function spawnConfetti() {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#F472B6', '#EC4899', '#FCD34D', '#A3E635', '#60A5FA', '#C084FC', '#F97316'];
+            
+            for (let i = 0; i < 70; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'absolute pointer-events-none rounded-sm z-50 animate-fall';
+                
+                const size = Math.random() * 8 + 6;
+                confetti.style.width = `${size}px`;
+                confetti.style.height = `${size * (Math.random() * 0.5 + 1)}px`;
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.top = `-20px`;
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                confetti.style.setProperty('--fall-duration', `${Math.random() * 2 + 1.8}s`);
+                confetti.style.setProperty('--fall-delay', `${Math.random() * 0.4}s`);
+                confetti.style.setProperty('--drift', `${Math.random() * 140 - 70}px`);
+
+                container.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Kaarten genereren
+        function renderCards() {
+            const leftCol = document.getElementById('left-column');
+            const rightCol = document.getElementById('right-column');
+            
+            leftCol.innerHTML = '';
+            rightCol.innerHTML = '';
+
+            const config = LEVEL_CONFIGS[activeLevel];
+
+            // Linkerkaarten genereren
+            leftOrder.forEach(id => {
+                const item = config.data[id];
+                const isMatched = matchedPairs.includes(id);
+                const isSelected = selectedLeft === id;
+                
+                let borderClass = 'border-slate-100 hover:border-sky-300 hover:shadow-lg hover:-translate-y-0.5';
+                if (isMatched) {
+                    borderClass = 'border-emerald-200 bg-emerald-50/20 opacity-60 cursor-default';
+                } else if (isSelected) {
+                    borderClass = 'border-sky-400 ring-4 ring-sky-100 scale-[1.03] shadow-md z-30';
+                }
+
+                const cardHtml = `
+                    <div id="card-left-${id}" 
+                         class="relative card-transition flex items-center justify-center p-3 min-h-[130px] bg-white border-2 ${borderClass} rounded-2xl cursor-pointer select-none">
+                        
+                        <div class="flex flex-col items-center justify-center w-full" onclick="handleLeftClick('${id}')">
+                            ${item.leftSvg}
+                            <div class="mt-2 px-3 py-0.5 flex items-center justify-center bg-sky-500 text-white font-bold text-xs rounded-full shadow-inner max-w-full truncate">
+                                ${item.leftBadge}
+                            </div>
+                        </div>
+
+                        <!-- Koppelstip links -->
+                        <div id="dot-left-${id}" 
+                             class="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 z-40 p-2 cursor-crosshair group"
+                             onmousedown="startDrag(event, '${id}', 'left')"
+                             ontouchstart="startDrag(event, '${id}', 'left')">
+                            <div class="relative w-5 h-5 rounded-full border-2 transition-transform duration-200 group-hover:scale-125 ${isMatched ? 'bg-emerald-500 border-white shadow' : 'bg-sky-400 border-white shadow-sm'}">
+                                ${isSelected && !isMatched ? '<div class="absolute inset-0 bg-sky-400 rounded-full ping-effect"></div>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                leftCol.insertAdjacentHTML('beforeend', cardHtml);
+            });
+
+            // Rechterkaarten genereren
+            rightOrder.forEach(id => {
+                const item = config.data[id];
+                const isMatched = matchedPairs.includes(id);
+                const isSelected = selectedRight === id;
+
+                let borderClass = 'border-slate-100 hover:border-sky-300 hover:shadow-lg hover:-translate-y-0.5';
+                if (isMatched) {
+                    borderClass = 'border-emerald-200 bg-emerald-50/20 opacity-60 cursor-default';
+                } else if (isSelected) {
+                    borderClass = 'border-sky-400 ring-4 ring-sky-100 scale-[1.03] shadow-md z-30';
+                }
+
+                const cardHtml = `
+                    <div id="card-right-${id}" 
+                         class="relative card-transition flex items-center justify-center p-3 min-h-[130px] bg-white border-2 ${borderClass} rounded-2xl cursor-pointer select-none">
+                        
+                        <!-- Koppelstip rechts -->
+                        <div id="dot-right-${id}" 
+                             class="absolute left-0 -translate-x-1/2 top-1/2 -translate-y-1/2 z-40 p-2 cursor-crosshair group"
+                             onmousedown="startDrag(event, '${id}', 'right')"
+                             ontouchstart="startDrag(event, '${id}', 'right')">
+                            <div class="relative w-5 h-5 rounded-full border-2 transition-transform duration-200 group-hover:scale-125 ${isMatched ? 'bg-emerald-500 border-white shadow' : 'bg-sky-400 border-white shadow-sm'}">
+                                ${isSelected && !isMatched ? '<div class="absolute inset-0 bg-sky-400 rounded-full ping-effect"></div>' : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-center justify-center w-full" onclick="handleRightClick('${id}')">
+                            ${item.rightSvg}
+                            <div class="mt-2 px-3 py-0.5 flex items-center justify-center bg-rose-500 text-white font-bold text-xs rounded-full shadow-inner max-w-full truncate">
+                                ${item.rightBadge}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                rightCol.insertAdjacentHTML('beforeend', cardHtml);
+            });
+
+            // Update statistieken
+            document.getElementById('score-val').innerText = matchedPairs.length;
+            
+            // Check overwinning
+            if (matchedPairs.length === config.totalPairs) {
+                levelStatus[activeLevel] = true;
+                updateBadgeProgress();
+                document.getElementById('status-message').innerText = "Gefeliciteerd! Alles klopt!";
+                document.getElementById('status-message').className = "text-emerald-600 font-bold bg-emerald-50 px-4 py-1.5 rounded-full";
+                
+                setTimeout(() => {
+                    triggerVictoryLevel();
+                }, 500);
+            } else {
+                document.getElementById('status-message').className = "text-slate-500 font-medium text-xs md:text-sm text-center bg-white/80 px-4 py-1.5 rounded-full shadow-inner max-w-xs sm:max-w-md truncate";
+            }
+
+            requestAnimationFrame(() => {
+                drawAllLines();
+            });
+        }
+
+        // Linker klik handler
+        function handleLeftClick(id) {
+            initAudio();
+            if (matchedPairs.includes(id)) return;
+
+            if (selectedLeft === id) {
+                selectedLeft = null;
+                document.getElementById('status-message').innerText = `Selectie opgeheven. Klik op een linkerkaart om te beginnen.`;
+            } else {
+                selectedLeft = id;
+                document.getElementById('status-message').innerText = `Zoek nu de juiste match in de rechterkolom!`;
+            }
+            
+            renderCards();
+            checkMatch();
+        }
+
+        // Rechter klik handler
+        function handleRightClick(id) {
+            initAudio();
+            if (matchedPairs.includes(id)) return;
+
+            if (selectedRight === id) {
+                selectedRight = null;
+            } else {
+                selectedRight = id;
+            }
+            
+            renderCards();
+            checkMatch();
+        }
+
+        // Match controleren
+        function checkMatch() {
+            if (selectedLeft && selectedRight) {
+                attemptCount++;
+                if (selectedLeft === selectedRight) {
+                    // Correcte Match!
+                    matchedPairs.push(selectedLeft);
+                    playCorrectSound();
+                    
+                    const itemColor = LEVEL_CONFIGS[activeLevel].data[selectedLeft].color;
+                    document.getElementById('status-message').innerText = "Super! Dat is de juiste combinatie!";
+                    
+                    selectedLeft = null;
+                    selectedRight = null;
+                    renderCards();
+                } else {
+                    // Foutieve Match!
+                    wrongAttempts++;
+                    playIncorrectSound();
+                    document.getElementById('status-message').innerText = "Helaas, die horen niet bij elkaar. Probeer het opnieuw!";
+                    
+                    const cardL = document.getElementById(`card-left-${selectedLeft}`);
+                    const cardR = document.getElementById(`card-right-${selectedRight}`);
+                    
+                    if (cardL) cardL.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50/20');
+                    if (cardR) cardR.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50/20');
+                    
+                    selectedLeft = null;
+                    selectedRight = null;
+
+                    setTimeout(() => {
+                        renderCards();
+                    }, 500);
+                }
+            }
+        }
+
+        // --- SLEEP EN VERBIND LOGICA (Drag and Drop) ---
+
+        function startDrag(e, id, side) {
+            if (matchedPairs.includes(id)) return;
+            initAudio();
+            e.preventDefault(); // Voorkom default gedrag en scroll
+
+            isDragging = true;
+            
+            // Haal coördinaten op van de geklikte stip
+            const dot = document.getElementById(`dot-${side}-${id}`);
+            const dotRect = dot.getBoundingClientRect();
+            const arenaRect = document.getElementById('game-arena').getBoundingClientRect();
+            
+            const dotX = dotRect.left - arenaRect.left + dotRect.width / 2;
+            const dotY = dotRect.top - arenaRect.top + dotRect.height / 2;
+
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+            dragStartData = {
+                id: id,
+                side: side,
+                clientX: clientX,
+                clientY: clientY,
+                dotX: dotX,
+                dotY: dotY
+            };
+
+            if (side === 'left') {
+                selectedLeft = id;
+            } else {
+                selectedRight = id;
+            }
+
+            // Voeg class toe aan body om scrollen te voorkomen op mobiel tijdens slepen
+            document.body.classList.add('no-scroll');
+
+            // Globale listeners registreren
+            window.addEventListener('mousemove', dragMove, { passive: false });
+            window.addEventListener('touchmove', dragMove, { passive: false });
+            window.addEventListener('mouseup', dragEnd);
+            window.addEventListener('touchend', dragEnd);
+        }
+
+        function dragMove(e) {
+            if (!isDragging || !dragStartData) return;
+            e.preventDefault(); // Blokkeer mobiel scrollen
+
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+            const arenaRect = document.getElementById('game-arena').getBoundingClientRect();
+            const currentX = clientX - arenaRect.left;
+            const currentY = clientY - arenaRect.top;
+
+            updateDragLine(currentX, currentY);
+        }
+
+        function dragEnd(e) {
+            if (!isDragging || !dragStartData) return;
+            isDragging = false;
+            removeDragLine();
+            document.body.classList.remove('no-scroll');
+
+            // Bepaal waar we hebben losgelaten
+            const endEvent = e.changedTouches ? e.changedTouches[0] : e;
+            const pointerX = endEvent.clientX;
+            const pointerY = endEvent.clientY;
+
+            // Zoek of de cursor/vinger zich boven een geldige doelkaart bevindt
+            let targetId = null;
+            const targetSide = dragStartData.side === 'left' ? 'right' : 'left';
+            const orderList = targetSide === 'left' ? leftOrder : rightOrder;
+
+            orderList.forEach(id => {
+                if (matchedPairs.includes(id)) return;
+                const card = document.getElementById(`card-${targetSide}-${id}`);
+                if (card) {
+                    const rect = card.getBoundingClientRect();
+                    // Vergroot de hit-box iets voor soepel gebruik op mobiel
+                    const buffer = 15;
+                    if (pointerX >= rect.left - buffer && pointerX <= rect.right + buffer &&
+                        pointerY >= rect.top - buffer && pointerY <= rect.bottom + buffer) {
+                        targetId = id;
+                    }
+                }
+            });
+
+            if (targetId) {
+                if (dragStartData.side === 'left') {
+                    selectedRight = targetId;
+                } else {
+                    selectedLeft = targetId;
+                }
+                renderCards();
+                checkMatch();
+            } else {
+                // Losgelaten in het luchtledige, reset selectie
+                selectedLeft = null;
+                selectedRight = null;
+                renderCards();
+            }
+
+            dragStartData = null;
+
+            // Ruim event listeners op
+            window.removeEventListener('mousemove', dragMove);
+            window.removeEventListener('touchmove', dragMove);
+            window.removeEventListener('mouseup', dragEnd);
+            window.removeEventListener('touchend', dragEnd);
+        }
+
+        // --- EINDE SLEEP LOGICA ---
+
+        // Overwinning level getoond
+        function triggerVictoryLevel() {
+            playVictorySound();
+            spawnConfetti();
+
+            // Bepaal sterrenrating op basis van fouten
+            const starDiv = document.getElementById('star-rating');
+            if (wrongAttempts === 0) {
+                starDiv.innerHTML = "⭐⭐⭐";
+            } else if (wrongAttempts <= 2) {
+                starDiv.innerHTML = "⭐⭐";
+            } else {
+                starDiv.innerHTML = "⭐";
+            }
+
+            document.getElementById('victory-modal-text').innerText = LEVEL_CONFIGS[activeLevel].victoryText;
+            
+            // Toon modal
+            toggleVictoryModal(true);
+
+            // Start de automatische doorstroom timer
+            startAutoAdvanceCountdown();
+        }
+
+        // Start de afteltimer voor het volgende niveau
+        function startAutoAdvanceCountdown() {
+            countdownVal = 3;
+            document.getElementById('countdown-text').classList.remove('hidden');
+            document.getElementById('countdown-val').innerText = countdownVal;
+
+            if (countdownTimer) clearInterval(countdownTimer);
+
+            countdownTimer = setInterval(() => {
+                countdownVal--;
+                document.getElementById('countdown-val').innerText = countdownVal;
+                if (countdownVal <= 0) {
+                    clearInterval(countdownTimer);
+                    goToNextLevel();
+                }
+            }, 1000);
+        }
+
+        // Annuleer de automatische doorloop als ze op sluiten drukken
+        function cancelAutoAdvance() {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            document.getElementById('countdown-text').classList.add('hidden');
+            toggleVictoryModal(false);
+        }
+
+        // Volgende level laden vanuit modal of timer
+        function goToNextLevel() {
+            // Stop de timer mocht er handmatig geklikt zijn
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            
+            toggleVictoryModal(false);
+            if (activeLevel === 'level1') {
+                switchLevel('level2');
+            } else if (activeLevel === 'level2') {
+                switchLevel('level3');
+            } else if (activeLevel === 'level3') {
+                switchLevel('level4');
+            } else if (activeLevel === 'level4') {
+                switchLevel('level5');
+            } else if (activeLevel === 'level5') {
+                switchLevel('level6');
+            } else if (activeLevel === 'level6') {
+                switchLevel('level7');
+            } else if (activeLevel === 'level7') {
+                switchLevel('level8');
+            } else if (activeLevel === 'level8') {
+                switchLevel('level9');
+            } else {
+                // Terug naar level 1 na einde
+                switchLevel('level1');
+            }
+        }
+
+        // Fisher-Yates Hussel-algoritme
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Hussel actieve level handmatig via knop
+        function shuffleCards() {
+            // Fout hersteld: Cancel de actieve aftel-timer direct bij husselen!
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            toggleVictoryModal(false);
+
+            selectedLeft = null;
+            selectedRight = null;
+            matchedPairs = [];
+            attemptCount = 0;
+            wrongAttempts = 0;
+            
+            const config = LEVEL_CONFIGS[activeLevel];
+            leftOrder = shuffleArray([...config.originalLeftOrder]);
+            rightOrder = shuffleArray([...config.originalRightOrder]);
+            
+            document.getElementById('status-message').innerText = "De kaarten zijn gehusseld! Zoek de juiste matches.";
+            renderCards();
+        }
+
+        // Reset actieve level handmatig via knop
+        function resetGame() {
+            // Fout hersteld: Cancel de actieve aftel-timer direct bij resetten!
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            toggleVictoryModal(false);
+
+            selectedLeft = null;
+            selectedRight = null;
+            matchedPairs = [];
+            attemptCount = 0;
+            wrongAttempts = 0;
+            
+            const config = LEVEL_CONFIGS[activeLevel];
+            leftOrder = [...config.originalLeftOrder];
+            rightOrder = [...config.originalRightOrder];
+            
+            document.getElementById('status-message').innerText = "Begin met slepen of klik op een kaart!";
+            renderCards();
+        }
+
+        // Koppel buttons aan Javascript
+        document.getElementById('btn-reset').addEventListener('click', resetGame);
+        document.getElementById('btn-shuffle').addEventListener('click', shuffleCards);
+        window.addEventListener('resize', () => {
+            drawAllLines();
+        });
+
+        // Start initialisatie op window load
+        window.onload = function() {
+            // Start met Niveau 1
+            switchLevel('level1');
+            // Open de hulpmodal één keer automatisch bij de allereerste start
+            setTimeout(() => {
+                toggleHelpModal(true);
+            }, 500);
+        };
+    </script>
+</body>
+</html>
