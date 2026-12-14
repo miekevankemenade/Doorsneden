@@ -106,6 +106,7 @@
         <!-- Header met niveau-selectie -->
         <div class="text-center mt-2">
             <h1 id="level-title" class="text-2xl md:text-4xl font-bold text-sky-600 mb-2 transition-all">Groente & Fruit Koppelspel 🍎</h1>
+            <div><span id="level-eindterm" class="eindterm" title="Eindterm uit de syllabus centraal examen" style="display:inline-block;font-size:12px;font-weight:700;color:#5E0696;background:#DDFBFF;border-radius:12px;padding:3px 10px;margin:4px 0">WI/K/6.1 · doorsneden: hele vorm en doorsnede koppelen · kerndoel 13</span></div>
             <p id="level-subtitle" class="text-sm md:text-base text-slate-500 max-w-2xl mx-auto mb-4">
                 Verbind de hele groenten en fruit aan de linkerkant met de doorgesneden versies aan de rechterkant door te slepen of te klikken!
             </p>
@@ -1591,6 +1592,7 @@
             }
         }
 
+        const EINDTERM = {"level1": "WI/K/6.1 · doorsneden: hele vorm en doorsnede koppelen · kerndoel 13", "level2": "WI/K/6.1 · doorsneden van een kubus · kerndoel 13", "level3": "WI/K/6.1 · doorsneden bij een snijlijn · kerndoel 13", "level4": "WI/K/6.1 · dwarsdoorsnede en lengtedoorsnede · kerndoel 13", "level5": "WI/K/6.1 · doorsneden van een bouwwerk van blokjes · kerndoel 13", "level6": "WI/K/6.1 · doorsneden van ruimtefiguren · kerndoel 13", "level7": "WI/K/6.1 · doorsneden: gelijke plakken snijden · kerndoel 13", "level8": "WI/K/6.1 · doorsneden: wanneer is de doorsnede een cirkel · kerndoel 13", "level9": "WI/K/6.1 · ruimtefiguren herkennen: prisma en grondvlak · kerndoel 13"};
         // Verwisselen van Niveau
         function switchLevel(lvlId) {
             initAudio();
@@ -1614,6 +1616,7 @@
             // Pas teksten aan
             document.getElementById('level-title').innerText = config.title;
             document.getElementById('level-subtitle').innerText = config.subtitle;
+            document.getElementById('level-eindterm').innerText = EINDTERM[lvlId] || '';
             document.getElementById('total-val').innerText = config.totalPairs;
 
             // Direct husselen voor een leuk spelelement per niveauwissel
